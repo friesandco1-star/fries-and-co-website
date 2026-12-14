@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#28201d" />
+  <title>Admin Portal | Fries &amp; Co.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/admin.css" />
+  <!-- Supabase JS Client via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- ==================================================================== -->
+  <!-- 1. LOGIN SCREEN (Shown when not authenticated)                       -->
+  <!-- ==================================================================== -->
+  <div id="loginView" class="login-view">
+    <div class="login-card">
+      <div class="login-header">
+        <a href="/" class="login-logo-link" title="Return to public website">
+          <img src="/assets/fries-and-co-logo-transparent.png" alt="Fries &amp; Co." class="login-logo" />
+        </a>
+        <div class="login-badge">ADMINISTRATION PORTAL</div>
+        <h2>Management Sign In</h2>
+        <p>Access the restaurant dashboard, menu management, and real-time inventory control.</p>
+      </div>
+
+      <div id="loginAlert" class="alert alert-danger" style="display:none;" role="alert"></div>
+
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label for="loginEmail">Admin Email</label>
+          <input type="email" id="loginEmail" required placeholder="admin@friesandco.com" autocomplete="email" />
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="loginPassword">Password</label>
+            <button type="button" class="btn-toggle-pwd" id="togglePassword">Show</button>
+          </div>
+          <input type="password" id="loginPassword" required placeholder="••••••••••••" autocomplete="current-password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="btnLoginSubmit">
+          <span class="btn-text">Sign In to Dashboard</span>
+          <span class="spinner" style="display:none;"></span>
+        </button>
+      </form>
+
+      <div class="login-security-notice">
+        <span class="lock-icon">🔒</span>
+        <span>Public registration is disabled. Administrator accounts are provisioned securely via Supabase Auth &amp; Row Level Security.</span>
+      </div>
+
+      <div class="login-footer-actions">
+        <button type="button" class="btn-link" id="btnOpenConfigModal">⚙️ Supabase Settings / Credentials</button>
+        <span class="bullet">•</span>
+        <button type="button" class="btn-link btn-demo" id="btnDemoLogin">🚀 Explore in Demo / Test Mode</button>
+      </div>
+
+      <div class="login-back">
+        <a href="/">← Back to public website</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- 2. ADMIN DASHBOARD APP (Shown when authenticated or demo active)     -->
+  <!-- ==================================================================== -->
+  <div id="adminApp" class="admin-app" style="display:none;">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="admin-sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <a href="/admin">
+          <img src="/assets/fries-and-co-logo-transparent.png" alt="Fries &amp; Co." class="sidebar-logo" />
+        </a>
+        <span class="sidebar-badge">ADMIN</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-section="dashboard">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-section="products">
+          <span class="nav-icon">🍔</span>
+          <span class="nav-label">Products</span>
+        </button>
+        <button type="button" class="nav-item" data-section="inventory">
+          <span class="nav-icon">📦</span>
+          <span class="nav-label">Inventory</span>
+          <span class="badge-alert" id="navLowStockCount" style="display:none;">0</span>
+        </button>
+        <button type="button" class="nav-item" data-section="categories">
+          <span class="nav-icon">🏷️</span>
+          <span class="nav-label">Categories</span>
+        </button>
+        <button type="button" class="nav-item" data-section="settings">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Supabase Config</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/" target="_blank" class="sidebar-site-link">
+          <span>🌐 View Live Website</span>
+          <span class="external-icon">↗</span>
+        </a>
+        <div class="user-profile">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <div class="user-details">
+            <span class="user-email" id="userEmailDisplay">admin@friesandco.com</span>
+            <span class="user-role" id="userRoleBadge">Authorized Admin</span>
+          </div>
+          <button type="button" class="btn-logout" id="btnLogout" title="Sign Out">🚪</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="admin-main">
+      
+      <!-- Topbar Header -->
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn-sidebar-toggle" id="sidebarToggle" aria-label="Toggle Navigation">☰</button>
+          <h1 class="page-title" id="pageTitle">Dashboard Overview</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="connection-status-pill" id="connectionPill" title="Connection health">
+            <span class="status-dot"></span>
+            <span class="status-text" id="connectionText">Checking connection...</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnQuickAddProduct">+ Add Product</button>
+        </div>
+      </header>
+
+      <!-- Alert Bar for Low Stock -->
+      <div id="lowStockBanner" class="alert-bar-warning" style="display:none;">
+        <span class="warning-icon">⚠️</span>
+        <span id="lowStockBannerText">Notice: Some products are running low on stock or sold out.</span>
+        <button type="button" class="btn-banner-action" id="btnViewLowStock">View Inventory →</button>
+      </div>
+
+      <!-- Content Container -->
+      <main class="content-container">
+
+        <!-- ============================================================ -->
+        <!-- VIEW 1: DASHBOARD                                            -->
+        <!-- ============================================================ -->
+        <section id="sectionDashboard" class="admin-section active">
+          <!-- Stat Cards Grid -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">Total Products</span>
+                <span class="stat-icon">🍔</span>
+              </div>
+              <div class="stat-value" id="statTotalProducts">0</div>
+              <div class="stat-desc">Across 6 menu categories</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">Active on Site</span>
+                <span class="stat-icon">🟢</span>
+              </div>
+              <div class="stat-value text-success" id="statActiveProducts">0</div>
+              <div class="stat-desc">Visible to ordering customers</div>
+            </div>
+
+            <div class="stat-card stat-alert-out">
+              <div class="stat-header">
+                <span class="stat-label">Out of Stock</span>
+                <span class="stat-icon">🔴</span>
+              </div>
+              <div class="stat-value text-danger" id="statOutStock">0</div>
+              <div class="stat-desc">Requires immediate replenishment</div>
+            </div>
+
+            <div class="stat-card stat-alert-low">
+              <div class="stat-header">
+                <span class="stat-label">Low Stock</span>
+                <span class="stat-icon">🟡</span>
+              </div>
+              <div class="stat-value text-warning" id="statLowStock">0</div>
+              <div class="stat-desc">Below threshold warning</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">Total Inventory Units</span>
+                <span class="stat-icon">📦</span>
+              </div>
+              <div class="stat-value" id="statTotalStock">0</div>
+              <div class="stat-desc">Combined units in store</div>
+            </div>
+          </div>
+
+          <!-- Dashboard Columns -->
+          <div class="dashboard-columns">
+            <!-- Left: Recent Activity / Updates -->
+            <div class="dash-card">
+              <div class="dash-card-header">
+                <h3>Recent Product &amp; Stock Activity</h3>
+                <button type="button" class="btn-link btn-xs" id="btnDashViewAllLogs">View All History →</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Action</th>
+                      <th>Quantity</th>
+                      <th>Reason / Note</th>
+                      <th>Time</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashActivityTableBody">
+                    <tr><td colspan="5" class="text-center text-muted">No recent activity recorded yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right: Quick Category Breakdown & Action Panel -->
+            <div class="dash-card">
+              <div class="dash-card-header">
+                <h3>Category Distribution</h3>
+                <button type="button" class="btn-link btn-xs" id="btnDashManageCategories">Categories →</button>
+              </div>
+              <div class="category-summary-list" id="dashCategoryList">
+                <!-- Injected via JavaScript -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 2: PRODUCT MANAGEMENT                                   -->
+        <!-- ============================================================ -->
+        <section id="sectionProducts" class="admin-section">
+          <!-- Filters & Actions Bar -->
+          <div class="toolbar">
+            <div class="toolbar-search">
+              <input type="text" id="productSearchInput" placeholder="Search by name, SKU or description..." />
+            </div>
+            <div class="toolbar-filters">
+              <select id="filterCategory">
+                <option value="all">All Categories</option>
+                <option value="Combos">Combos</option>
+                <option value="Fries">Fries</option>
+                <option value="Loaded Fries">Loaded Fries</option>
+                <option value="Sandwiches">Sandwiches</option>
+                <option value="Beverages">Beverages</option>
+                <option value="Dips & Extras">Dips &amp; Extras</option>
+              </select>
+
+              <select id="filterStatus">
+                <option value="all">All Statuses</option>
+                <option value="active">Active Only</option>
+                <option value="inactive">Inactive / Hidden</option>
+                <option value="featured">Featured Items</option>
+              </select>
+
+              <select id="filterStock">
+                <option value="all">All Stock Levels</option>
+                <option value="in_stock">In Stock</option>
+                <option value="low_stock">Low Stock (≤ threshold)</option>
+                <option value="out_of_stock">Out of Stock (0)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnAddNewProduct">+ Add Product</button>
+          </div>
+
+          <!-- Product Table -->
+          <div class="table-card">
+            <div class="table-responsive">
+              <table class="data-table" id="productsTable">
+                <thead>
+                  <tr>
+                    <th style="width: 70px;">Image</th>
+                    <th>Product Name &amp; Description</th>
+                    <th>Category</th>
+                    <th>SKU</th>
+                    <th>Price (INR)</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th>Featured</th>
+                    <th style="text-align: right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody">
+                  <!-- Dynamically rendered -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 3: INVENTORY MANAGEMENT                                 -->
+        <!-- ============================================================ -->
+        <section id="sectionInventory" class="admin-section">
+          <!-- Inventory Subnav / Tabs -->
+          <div class="section-tabs">
+            <button type="button" class="tab-btn active" id="tabInventoryStock">Stock Levels &amp; Adjustments</button>
+            <button type="button" class="tab-btn" id="tabInventoryHistory">Audit Logs &amp; History</button>
+          </div>
+
+          <!-- Stock Levels View -->
+          <div id="inventoryStockView">
+            <div class="toolbar">
+              <div class="toolbar-search">
+                <input type="text" id="inventorySearchInput" placeholder="Filter inventory by item name or SKU..." />
+              </div>
+              <div class="toolbar-filters">
+                <select id="inventoryStockFilter">
+                  <option value="all">All Stock Statuses</option>
+                  <option value="low_or_out">Attention Needed (Low &amp; Out)</option>
+                  <option value="out">Out of Stock Only</option>
+                  <option value="low">Low Stock Only</option>
+                  <option value="ok">Healthy Stock Only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-card">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>SKU</th>
+                      <th>Category</th>
+                      <th>Current Units</th>
+                      <th>Low Threshold</th>
+                      <th>Stock Health</th>
+                      <th>Quick Adjustment</th>
+                      <th style="text-align: right;">Manage</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inventoryTableBody">
+                    <!-- Dynamically rendered -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audit Logs View -->
+          <div id="inventoryHistoryView" style="display:none;">
+            <div class="table-card">
+              <div class="table-header-title">
+                <h3>Inventory Audit Trail</h3>
+                <p class="text-muted">Complete historical log of additions, deductions, sales, and corrections.</p>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date &amp; Time</th>
+                      <th>Product</th>
+                      <th>Change</th>
+                      <th>Quantity Adjustment</th>
+                      <th>Stock Balance</th>
+                      <th>Reason / Note</th>
+                      <th>Recorded By</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inventoryLogsTableBody">
+                    <!-- Dynamically rendered -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 4: CATEGORIES OVERVIEW                                  -->
+        <!-- ============================================================ -->
+        <section id="sectionCategories" class="admin-section">
+          <div class="section-intro">
+            <h2>Official Menu Categories</h2>
+            <p>Manage and inspect product counts, pricing ranges, and availability by category.</p>
+          </div>
+
+          <div class="category-cards-grid" id="categoryCardsGrid">
+            <!-- Dynamically populated -->
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 5: SETTINGS & SUPABASE CONFIG                           -->
+        <!-- ============================================================ -->
+        <section id="sectionSettings" class="admin-section">
+          <div class="settings-grid">
+            <!-- Connection Card -->
+            <div class="dash-card">
+              <div class="dash-card-header">
+                <h3>Supabase Connection Settings</h3>
+                <span class="badge" id="settingsStatusBadge">Checking</span>
+              </div>
+              <div class="settings-body">
+                <p class="text-muted">
+                  Configure your live Supabase database credentials. These can be saved in your browser or set as Netlify environment variables (<code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>).
+                </p>
+
+                <div class="form-group">
+                  <label for="cfgSupabaseUrl">Supabase Project URL</label>
+                  <input type="url" id="cfgSupabaseUrl" placeholder="https://your-project.supabase.co" />
+                  <small class="form-hint">Found in Supabase: Project Settings → API → Project URL</small>
+                </div>
+
+                <div class="form-group">
+                  <label for="cfgSupabaseKey">Supabase Public Anon Key</label>
+                  <input type="password" id="cfgSupabaseKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+                  <small class="form-hint">Found in Supabase: Project Settings → API → Project API Keys (anon public key only)</small>
+                </div>
+
+                <div class="settings-actions">
+                  <button type="button" class="btn btn-primary" id="btnSaveConfig">Save Credentials</button>
+                  <button type="button" class="btn btn-outline" id="btnTestConfig">Test Live Connection</button>
+                  <button type="button" class="btn btn-danger-outline" id="btnClearConfig">Reset to Defaults</button>
+                </div>
+
+                <div id="testResultAlert" class="alert mt-3" style="display:none;"></div>
+              </div>
+            </div>
+
+            <!-- Migration & Setup Info -->
+            <div class="dash-card">
+              <div class="dash-card-header">
+                <h3>Database &amp; RLS Checklist</h3>
+              </div>
+              <div class="settings-body">
+                <ul class="setup-checklist">
+                  <li>
+                    <span class="check-icon">✓</span>
+                    <div>
+                      <strong>SQL Migrations File</strong>
+                      <p>Full schema packaged at <code>supabase/migrations/setup_all.sql</code> for one-click setup in Supabase SQL Editor.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="check-icon">✓</span>
+                    <div>
+                      <strong>Row Level Security (RLS)</strong>
+                      <p>Public users are restricted to SELECT on active items only. Admin CRUD is protected at the PostgreSQL policy level.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="check-icon">✓</span>
+                    <div>
+                      <strong>Storage Bucket</strong>
+                      <p>Bucket <code>product-images</code> is configured for public read and authenticated admin uploads.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="check-icon">✓</span>
+                    <div>
+                      <strong>Audit Trail</strong>
+                      <p>Table <code>inventory_logs</code> logs every change type (ADD, REDUCE, SET) with user references.</p>
+                    </div>
+                  </li>
+                </ul>
+
+                <a href="/SUPABASE_SETUP.md" target="_blank" class="btn btn-outline btn-block mt-3">
+                  Read Full Setup Guide (SUPABASE_SETUP.md) ↗
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- MODAL: ADD / EDIT PRODUCT                                            -->
+  <!-- ==================================================================== -->
+  <div class="modal-backdrop" id="productModalBackdrop" style="display:none;">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="productModalTitle">Add New Product</h3>
+        <button type="button" class="modal-close" id="btnCloseProductModal">&times;</button>
+      </div>
+      <form id="productForm">
+        <input type="hidden" id="prodFormId" value="" />
+        <div class="modal-body">
+          
+          <div class="form-row">
+            <div class="form-group flex-2">
+              <label for="prodName">Product Name *</label>
+              <input type="text" id="prodName" required placeholder="e.g. Peri-Peri Loaded Fries" />
+            </div>
+            <div class="form-group flex-1">
+              <label for="prodCategory">Category *</label>
+              <select id="prodCategory" required>
+                <option value="Combos">Combos</option>
+                <option value="Fries">Fries</option>
+                <option value="Loaded Fries">Loaded Fries</option>
+                <option value="Sandwiches">Sandwiches</option>
+                <option value="Beverages">Beverages</option>
+                <option value="Dips & Extras">Dips &amp; Extras</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="prodPrice">Selling Price in INR (₹) *</label>
+              <input type="number" id="prodPrice" required min="0" step="1" placeholder="230" />
+            </div>
+            <div class="form-group flex-1">
+              <label for="prodSku">SKU (Stock Keeping Unit)</label>
+              <input type="text" id="prodSku" placeholder="e.g. FC-FRY-009" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="prodDesc">Product Description</label>
+            <textarea id="prodDesc" rows="2" placeholder="Briefly describe the ingredients, flavour profile, or pairing..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="prodStock">Initial Stock Quantity *</label>
+              <input type="number" id="prodStock" required min="0" step="1" value="25" />
+            </div>
+            <div class="form-group flex-1">
+              <label for="prodThreshold">Low-Stock Alert Threshold *</label>
+              <input type="number" id="prodThreshold" required min="1" step="1" value="5" />
+            </div>
+          </div>
+
+          <!-- Product Image Management Section -->
+          <div class="form-group">
+            <label>Product Image</label>
+            <div class="image-upload-wrapper">
+              <div class="image-preview-box" id="imagePreviewBox">
+                <img id="imagePreviewImg" src="" alt="Preview" style="display:none;" />
+                <div class="image-preview-placeholder" id="imagePlaceholder">
+                  <span>📷 No image selected</span>
+                </div>
+              </div>
+              <div class="image-upload-controls">
+                <div class="file-dropzone" id="dropZone">
+                  <input type="file" id="prodImageFile" accept="image/jpeg,image/png,image/webp" />
+                  <span class="dropzone-text">📁 Click or drop image (JPG, PNG, WebP &lt; 5MB)</span>
+                </div>
+                <div class="or-divider"><span>OR Image URL</span></div>
+                <input type="url" id="prodImageUrl" placeholder="https://images.unsplash.com/..." />
+                <button type="button" class="btn-xs btn-outline mt-1" id="btnClearImage" style="display:none;">Remove Image</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status & Flags -->
+          <div class="form-row flags-row">
+            <label class="switch-control">
+              <input type="checkbox" id="prodIsActive" checked />
+              <span class="switch-slider"></span>
+              <span class="switch-label"><strong>Available / Active</strong> (Visible to public customers)</span>
+            </label>
+            <label class="switch-control">
+              <input type="checkbox" id="prodIsFeatured" />
+              <span class="switch-slider"></span>
+              <span class="switch-label"><strong>Featured Menu Item</strong> (Highlight with tag)</span>
+            </label>
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="btnCancelProductModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveProduct">
+            <span class="btn-text">Save Product</span>
+            <span class="spinner" style="display:none;"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- MODAL: QUICK STOCK ADJUSTMENT                                        -->
+  <!-- ==================================================================== -->
+  <div class="modal-backdrop" id="stockModalBackdrop" style="display:none;">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3>Adjust Stock</h3>
+        <button type="button" class="modal-close" id="btnCloseStockModal">&times;</button>
+      </div>
+      <form id="stockAdjustForm">
+        <input type="hidden" id="stockProdId" />
+        <div class="modal-body">
+          <div class="stock-item-info">
+            <strong id="stockItemName">Product Name</strong>
+            <span class="text-muted" id="stockItemSku">SKU</span>
+            <div class="current-stock-pill mt-2">
+              Current Stock: <strong id="stockItemCurrentVal">0</strong> units
+            </div>
+          </div>
+
+          <div class="form-group mt-3">
+            <label>Adjustment Action</label>
+            <div class="adjust-type-buttons">
+              <button type="button" class="btn-type active" data-type="ADD">+ Add Stock</button>
+              <button type="button" class="btn-type" data-type="REDUCE">- Reduce Stock</button>
+              <button type="button" class="btn-type" data-type="SET">= Set Exact Units</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="stockAmount" id="stockAmountLabel">Units to Add</label>
+            <input type="number" id="stockAmount" required min="1" step="1" value="10" />
+          </div>
+
+          <div class="form-group">
+            <label for="stockReason">Reason for Adjustment</label>
+            <select id="stockReason">
+              <option value="Restock / Delivery Received">Restock / Delivery Received</option>
+              <option value="Kitchen Usage / Customer Sales">Kitchen Usage / Customer Sales</option>
+              <option value="Wastage / Spoilage / Expired">Wastage / Spoilage / Expired</option>
+              <option value="Physical Inventory Audit">Physical Inventory Audit</option>
+              <option value="Other / Correction">Other / Manual Correction</option>
+            </select>
+          </div>
+
+          <div class="stock-calc-preview" id="stockCalcPreview">
+            Resulting Stock will be: <strong>20 units</strong>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="btnCancelStockModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveStockAdjust">
+            <span class="btn-text">Update Stock</span>
+            <span class="spinner" style="display:none;"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- MODAL: DELETE CONFIRMATION                                           -->
+  <!-- ==================================================================== -->
+  <div class="modal-backdrop" id="deleteModalBackdrop" style="display:none;">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3>Confirm Deletion</h3>
+        <button type="button" class="modal-close" id="btnCloseDeleteModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to permanently delete <strong id="deleteItemName">this product</strong>?</p>
+        <p class="text-danger small">This action cannot be undone and will remove it from the menu and inventory logs.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnCancelDelete">Cancel</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDelete">Delete Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- MODAL: QUICK SUPABASE CREDENTIALS CONFIG (From Login Screen)        -->
+  <!-- ==================================================================== -->
+  <div class="modal-backdrop" id="configModalBackdrop" style="display:none;">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Supabase Connection Settings</h3>
+        <button type="button" class="modal-close" id="btnCloseConfigModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">
+          Connect your Supabase project by providing your project URL and public Anon key. Once saved, the portal will authenticate and query your database directly.
+        </p>
+
+        <div class="form-group">
+          <label for="modalCfgUrl">Supabase URL</label>
+          <input type="url" id="modalCfgUrl" placeholder="https://your-project.supabase.co" />
+        </div>
+
+        <div class="form-group">
+          <label for="modalCfgKey">Supabase Public Anon Key</label>
+          <input type="password" id="modalCfgKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+        </div>
+
+        <div id="modalConfigAlert" class="alert alert-info small">
+          Tip: You can also deploy these permanently as Netlify environment variables (<code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>).
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnCancelConfigModal">Close</button>
+        <button type="button" class="btn btn-primary" id="btnSaveConfigModal">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

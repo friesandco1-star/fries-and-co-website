@@ -10,19 +10,21 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
+  <!-- Supabase JS Client via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <div class="announcement">GOOD FOOD. GOOD MOOD. &nbsp; • &nbsp; MADE FRESH FOR YOUR CRAVINGS</div>
   <header class="site-header">
     <a class="brand" href="#home" aria-label="Fries and Co home">
-      <span class="brand-mark">F<span>&</span>C</span>
-      <span class="brand-name">FRIES <i>&</i> CO.<small>YOUR CRAVINGS, OUR CREATION.</small></span>
+      <img class="brand-logo" src="assets/fries-and-co-logo-transparent.png" width="1826" height="738" alt="Fries &amp; Co." />
     </a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-controls="nav" aria-expanded="false">☰</button>
     <nav id="nav">
       <a href="#menu">Our Menu</a>
       <a href="#story">Our Story</a>
       <a href="#contact">Contact</a>
+      <a href="/admin" class="nav-admin-link" title="Staff Portal">Admin ↗</a>
       <a class="nav-order" href="https://link.zomato.com/xqzv/rshare?id=15514345730563695" target="_blank" rel="noopener">Order on Zomato ↗</a>
     </nav>
   </header>
@@ -52,32 +54,110 @@
 
     <section class="menu-section section-pad" id="menu">
       <div class="section-heading">
-        <div><span class="eyebrow">A MENU WORTH CRAVING</span><h2>Meet your <em>new</em><br>favourites.</h2></div>
+        <div>
+          <span class="eyebrow">A MENU WORTH CRAVING</span>
+          <h2>Meet your <em>new</em><br>favourites.</h2>
+        </div>
         <p>Good things come in boxes, baskets and delicious combinations. Pick your mood.</p>
       </div>
-      <div class="menu-grid">
+
+      <!-- Dynamic Category Tabs -->
+      <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="Menu Categories">
+        <button type="button" class="category-tab active" data-category="all" role="tab" aria-selected="true">All Items</button>
+        <button type="button" class="category-tab" data-category="Combos" role="tab" aria-selected="false">Combos</button>
+        <button type="button" class="category-tab" data-category="Fries" role="tab" aria-selected="false">Fries</button>
+        <button type="button" class="category-tab" data-category="Loaded Fries" role="tab" aria-selected="false">Loaded Fries</button>
+        <button type="button" class="category-tab" data-category="Sandwiches" role="tab" aria-selected="false">Sandwiches</button>
+        <button type="button" class="category-tab" data-category="Beverages" role="tab" aria-selected="false">Beverages</button>
+        <button type="button" class="category-tab" data-category="Dips & Extras" role="tab" aria-selected="false">Dips & Extras</button>
+      </div>
+
+      <!-- Dynamic Menu Grid -->
+      <div class="menu-grid" id="menuGrid">
+        <!-- Initial skeleton / loading fallback cards will be replaced by script.js -->
         <article class="menu-card">
-          <div class="menu-photo"><img src="https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?auto=format&fit=crop&w=800&q=85" alt="Peri peri french fries"><span class="menu-tag">THE CLASSIC</span></div>
-          <div class="menu-info"><div><h3>Fries & Fizz</h3><p>Peri-Peri Fries + Cold Drink</p></div><strong>₹230</strong></div>
+          <div class="menu-photo">
+            <img src="https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?auto=format&fit=crop&w=800&q=85" alt="Peri peri french fries" loading="lazy">
+            <span class="menu-tag">THE CLASSIC</span>
+          </div>
+          <div class="menu-info">
+            <div>
+              <h3>Fries & Fizz</h3>
+              <p>Peri-Peri Fries + Cold Drink</p>
+            </div>
+            <strong>₹230</strong>
+          </div>
+          <div class="menu-card-actions">
+            <a class="card-btn-wa" href="https://wa.me/919766354708?text=Hi%20Fries%20%26%20Co!%20I%27d%20like%20to%20order%20Fries%20%26%20Fizz." target="_blank" rel="noopener">WhatsApp Order ↗</a>
+          </div>
         </article>
+
         <article class="menu-card">
-          <div class="menu-photo"><img src="https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=85" alt="Freshly made sandwich"><span class="menu-tag">SNACK TIME</span></div>
-          <div class="menu-info"><div><h3>Snack Pair</h3><p>Corn Cheese Sandwich + Classic Fries + Cold Drink</p></div><strong>₹360</strong></div>
+          <div class="menu-photo">
+            <img src="https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=85" alt="Freshly made sandwich" loading="lazy">
+            <span class="menu-tag">SNACK TIME</span>
+          </div>
+          <div class="menu-info">
+            <div>
+              <h3>Snack Pair</h3>
+              <p>Corn Cheese Sandwich + Classic Fries + Cold Drink</p>
+            </div>
+            <strong>₹360</strong>
+          </div>
+          <div class="menu-card-actions">
+            <a class="card-btn-wa" href="https://wa.me/919766354708?text=Hi%20Fries%20%26%20Co!%20I%27d%20like%20to%20order%20Snack%20Pair." target="_blank" rel="noopener">WhatsApp Order ↗</a>
+          </div>
         </article>
+
         <article class="menu-card">
-          <div class="menu-photo"><img src="https://images.unsplash.com/photo-1518013431117-eb1465fa5752?auto=format&fit=crop&w=800&q=85" alt="Loaded cheesy fries"><span class="menu-tag">LOADED LOVE</span></div>
-          <div class="menu-info"><div><h3>Loaded Meal</h3><p>Paneer Tikka Loaded Fries + Cold Drink + Extra Dip</p></div><strong>₹400</strong></div>
+          <div class="menu-photo">
+            <img src="https://images.unsplash.com/photo-1518013431117-eb1465fa5752?auto=format&fit=crop&w=800&q=85" alt="Loaded cheesy fries" loading="lazy">
+            <span class="menu-tag">LOADED LOVE</span>
+          </div>
+          <div class="menu-info">
+            <div>
+              <h3>Loaded Meal</h3>
+              <p>Paneer Tikka Loaded Fries + Cold Drink + Extra Dip</p>
+            </div>
+            <strong>₹400</strong>
+          </div>
+          <div class="menu-card-actions">
+            <a class="card-btn-wa" href="https://wa.me/919766354708?text=Hi%20Fries%20%26%20Co!%20I%27d%20like%20to%20order%20Loaded%20Meal." target="_blank" rel="noopener">WhatsApp Order ↗</a>
+          </div>
         </article>
+
         <article class="menu-card">
-          <div class="menu-photo"><img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=85" alt="Food to share"><span class="menu-tag">MADE TO SHARE</span></div>
-          <div class="menu-info"><div><h3>Share Box for 2</h3><p>Loaded Fries + Cheesy Fries + Corn Cheese Sandwich + 2 Cold Drinks</p></div><strong>Ask us</strong></div>
+          <div class="menu-photo">
+            <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=85" alt="Food to share" loading="lazy">
+            <span class="menu-tag">MADE TO SHARE</span>
+          </div>
+          <div class="menu-info">
+            <div>
+              <h3>Share Box for 2</h3>
+              <p>Loaded Fries + Cheesy Fries + Corn Cheese Sandwich + 2 Cold Drinks</p>
+            </div>
+            <strong>₹550</strong>
+          </div>
+          <div class="menu-card-actions">
+            <a class="card-btn-wa" href="https://wa.me/919766354708?text=Hi%20Fries%20%26%20Co!%20I%27d%20like%20to%20order%20Share%20Box%20for%202." target="_blank" rel="noopener">WhatsApp Order ↗</a>
+          </div>
         </article>
       </div>
-      <div class="menu-foot"><span>Hungry for more?</span><a href="https://link.zomato.com/xqzv/rshare?id=15514345730563695" target="_blank" rel="noopener">See our Zomato menu ↗</a></div>
+
+      <div class="menu-foot">
+        <span>Hungry for more custom combinations?</span>
+        <div class="menu-foot-links">
+          <a href="https://wa.me/919766354708?text=Hi%20Fries%20%26%20Co!%20I%27d%20like%20to%20know%20more%20about%20your%20menu." target="_blank" rel="noopener">Chat on WhatsApp ↗</a>
+          <span class="separator">•</span>
+          <a href="https://link.zomato.com/xqzv/rshare?id=15514345730563695" target="_blank" rel="noopener">See our Zomato menu ↗</a>
+        </div>
+      </div>
     </section>
 
     <section class="feature-band" id="story">
-      <div class="feature-image"><img src="https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=1100&q=85" alt="Freshly served fries and snacks"></div>
+      <div class="feature-image">
+        <img src="https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=1100&q=85" alt="Freshly served fries and snacks" />
+      </div>
       <div class="feature-copy">
         <span class="eyebrow">A LITTLE ABOUT US</span>
         <h2>Not just a snack.<br><em>It's a whole mood.</em></h2>
@@ -100,12 +180,29 @@
 
   <footer id="contact">
     <div class="footer-main">
-      <div class="footer-brand"><div class="brand-mark">F<span>&</span>C</div><h3>FRIES <i>&</i> CO.</h3><p>Your cravings, our creation.</p></div>
-      <div><span class="footer-label">GET IN TOUCH</span><p><a href="tel:+919766354708">+91 97663 54708</a></p><p><a href="https://wa.me/919766354708" target="_blank" rel="noopener">Chat on WhatsApp ↗</a></p></div>
-      <div><span class="footer-label">FIND US</span><p>Plot No. 42, Shesh Nagar,<br>Kharabi Road, near Hanuman Mandir,<br>Nagpur, Maharashtra 440024</p></div>
-      <div><span class="footer-label">FOLLOW YOUR CRAVINGS</span><p><a href="https://link.zomato.com/xqzv/rshare?id=15514345730563695" target="_blank" rel="noopener">Find us on Zomato ↗</a></p></div>
+      <div class="footer-brand">
+        <img class="brand-logo" src="assets/fries-and-co-logo-transparent.png" width="1826" height="738" alt="Fries &amp; Co." />
+        <p>Your cravings, our creation.</p>
+      </div>
+      <div>
+        <span class="footer-label">GET IN TOUCH</span>
+        <p><a href="tel:+919766354708">+91 97663 54708</a></p>
+        <p><a href="https://wa.me/919766354708" target="_blank" rel="noopener">Chat on WhatsApp ↗</a></p>
+      </div>
+      <div>
+        <span class="footer-label">FIND US</span>
+        <p>Plot No. 42, Shesh Nagar,<br>Kharabi Road, near Hanuman Mandir,<br>Nagpur, Maharashtra 440024</p>
+      </div>
+      <div>
+        <span class="footer-label">FOLLOW YOUR CRAVINGS</span>
+        <p><a href="https://link.zomato.com/xqzv/rshare?id=15514345730563695" target="_blank" rel="noopener">Find us on Zomato ↗</a></p>
+        <p><a href="/admin" class="footer-admin-link">Staff Admin Portal ↗</a></p>
+      </div>
     </div>
-    <div class="footer-bottom"><span>© <span id="year"></span> Fries & Co. All rights reserved.</span><span>MADE WITH ♥ FOR FOOD LOVERS</span></div>
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> Fries & Co. All rights reserved.</span>
+      <span><a href="/admin" style="opacity:0.85;text-decoration:underline;">Admin Portal</a> &nbsp;•&nbsp; MADE WITH ♥ FOR FOOD LOVERS</span>
+    </div>
   </footer>
   <script src="script.js"></script>
 </body>
