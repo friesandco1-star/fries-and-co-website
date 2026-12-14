@@ -6,6 +6,7 @@ A responsive, cream-and-dusty-red restaurant website starter.
 - `index.html` — page content
 - `styles.css` — responsive design and styling
 - `script.js` — mobile navigation and footer year
+- `assets/fries-and-co-logo-transparent.png` — official header and footer logo
 
 ## Preview locally
 Open `index.html` in a browser, or use VS Code Web with the GitHub repository.
@@ -19,7 +20,6 @@ Open `index.html` in a browser, or use VS Code Web with the GitHub repository.
 6. Deploy.
 
 ## Before public launch
-- Replace the text-based FC mark with the official Fries & Co logo.
 - Verify menu items, prices, address, phone number and ordering links.
 - Replace sample stock food photography with your own approved dish photos.
 - The Share Box price is intentionally shown as “Ask us” because a confirmed price was not supplied.
